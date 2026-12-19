@@ -1,0 +1,198 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro" name="pj1">
+
+  <!-- Parameter yang mudah diubah (posisi kamera & caster) -->
+  <xacro:arg name="cam_x" default="0.09"/>
+  <xacro:arg name="cam_z" default="0.10"/>
+  <xacro:arg name="cam_pitch" default="0.26"/>
+  <xacro:arg name="caster_x" default="0.08"/>
+
+  <xacro:property name="wheel_radius" value="0.034"/>
+  <xacro:property name="wheel_z" value="0.032"/>
+  <!-- jarak pusat-ke-pusat kontak roda: 2 x (0.0856 - 0.0111) = 0.149 m (pusat mesh roda ada 0.0111 m ke arah dalam dari titik sambung) -->
+  <xacro:property name="wheel_sep" value="0.149"/>
+  <xacro:property name="wheel_x" value="-0.051"/>
+
+  <material name="base_color"><color rgba="0.79 0.82 0.93 1"/></material>
+  <material name="wheel_grey"><color rgba="0.75 0.75 0.75 1"/></material>
+  <material name="cam_black"><color rgba="0.1 0.1 0.1 1"/></material>
+
+  <!-- ================= BASE ================= -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.00520033514305912 -0.000128707959601523 0.0624303721662037" rpy="0 0 0"/>
+      <mass value="0.824676378085937"/>
+      <inertia ixx="0.0007519680360793" ixy="-3.38608634004892E-07" ixz="1.32890705055881E-07"
+               iyy="0.000720788273138498" iyz="1.8242954710786E-07" izz="0.00137728978991363"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://pj1_description/meshes/base.stl"/></geometry>
+      <material name="base_color"/>
+    </visual>
+    <!-- collision berupa box yang diangkat 1 cm dari dasar mesh (dasar mesh tepat di z=0 -> menyeret lantai) -->
+    <collision>
+      <origin xyz="0.01425 0 0.05665" rpy="0 0 0"/>
+      <geometry><box size="0.1835 0.12 0.0933"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ================= RODA (macro) ================= -->
+  <xacro:macro name="wheel" params="side mesh y com_y col_y">
+    <link name="${side}_wheel_link">
+      <inertial>
+        <origin xyz="0 ${com_y} 0" rpy="0 0 0"/>
+        <mass value="0.0246778552519268"/>
+        <inertia ixx="1.01416494401202E-05" ixy="0" ixz="0"
+                 iyy="1.69692503612592E-05" iyz="0" izz="1.01419373844507E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://pj1_description/meshes/${mesh}"/></geometry>
+        <material name="wheel_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 ${col_y} 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="0.028"/></geometry>
+      </collision>
+    </link>
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel_link"/>
+      <origin xyz="${wheel_x} ${y} ${wheel_z}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.001" friction="0.0"/>
+    </joint>
+    <gazebo reference="${side}_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:wheel side="right" mesh="r_wheel.stl" y="-0.0856" com_y="0.0096550753" col_y="0.0111"/>
+  <xacro:wheel side="left"  mesh="l_wheel.stl" y="0.0856"  com_y="-0.0096550753" col_y="-0.0111"/>
+
+  <!-- ================= CASTER (penyangga, bukan sensor) ================= -->
+  <link name="caster_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.01"/>
+      <inertia ixx="5.76e-07" ixy="0" ixz="0" iyy="5.76e-07" iyz="0" izz="5.76e-07"/>
+    </inertial>
+    <visual>
+      <geometry><sphere radius="0.012"/></geometry>
+      <material name="wheel_grey"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.012"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="$(arg caster_x) 0 ${wheel_z - wheel_radius + 0.012}" rpy="0 0 0"/>
+  </joint>
+  <gazebo reference="caster_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+
+  <!-- ================= IMU GY-25 ================= -->
+  <link name="imu_link">
+    <inertial>
+      <origin xyz="-0.00406363043192991 0.000376659338362913 -0.0016867562159639" rpy="0 0 0"/>
+      <mass value="0.00107502612099414"/>
+      <inertia ixx="4.66267673516479E-08" ixy="0" ixz="0" iyy="3.73533571996132E-08" iyz="0" izz="8.34197004616928E-08"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://pj1_description/meshes/imu.stl"/></geometry>
+      <material name="wheel_grey"/>
+    </visual>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="-0.00826102603417041 -0.000442406185289176 0.0390999999999995" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================= KAMERA LOGITECH C920 ================= -->
+  <link name="camera_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.1"/>
+      <inertia ixx="7.9e-05" ixy="0" ixz="0" iyy="1.3e-05" iyz="0" izz="8.2e-05"/>
+    </inertial>
+    <!-- tanpa visual: kamera tetap berfungsi (sensor di bawah) tetapi balok hitam tidak tampil di Gazebo/RViz -->
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="$(arg cam_x) 0 $(arg cam_z)" rpy="0 $(arg cam_pitch) 0"/>
+  </joint>
+
+  <!-- ================= PLUGIN & SENSOR GAZEBO HARMONIC ================= -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${wheel_sep}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/model/pj1/odometry</odom_topic>
+      <tf_topic>/model/pj1/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publisher_frequency>10</odom_publisher_frequency>
+      <max_linear_velocity>0.5</max_linear_velocity>
+      <max_angular_velocity>3.0</max_angular_velocity>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+    </plugin>
+  </gazebo>
+
+  <gazebo reference="camera_link">
+    <sensor name="c920" type="camera">
+      <always_on>true</always_on>
+      <update_rate>20</update_rate>
+      <visualize>false</visualize>
+      <topic>camera/image_raw</topic>
+      <gz_frame_id>camera_link</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.2217</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>8.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="gy25" type="imu">
+      <always_on>true</always_on>
+      <update_rate>50</update_rate>
+      <visualize>false</visualize>
+      <topic>imu/data</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.002</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.002</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.002</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.02</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.02</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.02</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+</robot>
