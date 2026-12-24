@@ -5,9 +5,7 @@ Simulasi robot dua roda yang berjalan sendiri di arena 3 x 3 m: melewati barisan
 **Proyek 1 Ujian Tengah Semester, Arsitektur Sistem Robot Cerdas (RET502)**
 Ubuntu 24.04 · ROS 2 Jazzy · Gazebo Harmonic · Python · OpenCV
 
-<!-- Setelah foto ada di docs/images/, hapus tanda komentar di baris berikut
 ![Tampilan simulasi](docs/images/01-arena.png)
--->
 
 | Anggota | GitHub |
 |---|---|
@@ -263,7 +261,6 @@ python3 tools/make_world.py
 
 ## 8. Dokumentasi
 
-<!-- Hapus tanda komentar setelah file fotonya diunggah.
 
 ### Arena dan posisi awal
 ![Arena](docs/images/01-arena.png)
@@ -272,7 +269,7 @@ python3 tools/make_world.py
 ![Robot](docs/images/02-robot.png)
 
 ### Melewati bola
-![Deteksi bola](docs/images/03-bola.png)
+![Kamera saat melewati bola](docs/images/03-bola.png)
 
 ### Capture kotak biru dan hijau
 | Biru | Hijau |
@@ -282,15 +279,11 @@ python3 tools/make_world.py
 ### Robot berhenti di finish
 ![Finish](docs/images/06-finish.png)
 
-### Rute di RViz2
-![RViz](docs/images/07-rviz.png)
+### Jejak robot di RViz2
+![Jejak odometri di RViz2](docs/images/07-rviz.png)
 
 ### Node dan topik
 ![rqt_graph](docs/images/08-rqt-graph.png)
-
-### Video
-[Video satu putaran penuh](TEMPEL_LINK_VIDEO)
--->
 
 ---
 
