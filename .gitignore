@@ -4,3 +4,7 @@ venv/
 .env
 build/
 .pio/
+install/
+log/
+*.backup
+*.swp
